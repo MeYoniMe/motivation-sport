@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>NO PAIN NO GAIN</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Icons Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Font Sport -->
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* BASE */
+        html, body {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+            touch-action: none;
+            background-color: #111;
+            font-family: 'Oswald', sans-serif;
+            color: white;
+        }
+
+        /* FOND KEVLAR */
+        .bg-kevlar {
+            background-color: #121212;
+            background-image: 
+                linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000), 
+                linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000);
+            background-size: 8px 8px;
+            background-position: 0 0, 4px 4px;
+        }
+        .vignette {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, transparent 30%, #000 100%);
+            pointer-events: none;
+        }
+
+        /* ANIMATIONS */
+        @keyframes bounceIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            60% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-bounce-in { animation: bounceIn 0.4s ease-out forwards; }
+
+        @keyframes glitch-anim {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        .glitch { animation: glitch-anim 0.2s cubic-bezier(.25, .46, .45, .94) both infinite; }
+
+        @keyframes pulse-neon {
+            0%, 100% { box-shadow: 0 0 5px #ccff00, 0 0 10px #ccff00; border-color: #ccff00; }
+            50% { box-shadow: 0 0 2px #ccff00, 0 0 5px #ccff00; border-color: rgba(204, 255, 0, 0.5); }
+        }
+        .btn-neon { animation: pulse-neon 2s infinite; }
+
+        .glass-dark {
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid #333;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center h-[100dvh] bg-kevlar relative">
+
+    <div class="vignette z-0"></div>
+
+    <!-- SIGNATURE BY B.Y -->
+    <div class="absolute top-6 left-6 z-50 text-[10px] text-gray-500 font-sans tracking-widest opacity-60 font-bold" style="font-family: Arial, sans-serif;">
+        By B.Y
+    </div>
+
+    <!-- BOUTON SON -->
+    <button id="audio-btn" class="absolute top-4 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded font-bold text-xs uppercase tracking-widest border border-[#ccff00] bg-black text-[#ccff00] btn-neon active:scale-95 transition-transform shadow-lg">
+        <i data-lucide="volume-x" class="w-4 h-4"></i>
+        <span>SON OFF</span>
+    </button>
+
+    <!-- HEADER -->
+    <div class="w-full pt-16 pb-2 px-6 flex flex-col items-center z-10">
+        <h1 class="text-4xl uppercase font-bold italic text-center leading-[0.9] tracking-tighter drop-shadow-xl text-white">
+            PAS MOTIVÉ ?<br>
+            <span class="text-[#ccff00]">LA ROUE DÉCIDE.</span>
+        </h1>
+    </div>
+
+    <!-- BOX RESULTAT -->
+    <div class="w-full max-w-sm px-4 z-20 mb-2">
+        <div id="result-box" class="glass-dark w-full rounded p-1 min-h-[140px] flex flex-col items-center justify-center relative overflow-hidden group border-t-4 border-[#ccff00]">
+            
+            <span class="text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-1 font-bold mt-2">PROGRAMME DU JOUR :</span>
+            
+            <!-- Affichage Vainqueur -->
+            <div id="winner-display" class="hidden flex-col items-center animate-bounce-in z-10 w-full pb-2">
+                <span id="winner-name" class="text-6xl font-bold italic uppercase text-white drop-shadow-[0_4px_0_rgba(0,0,0,1)] text-center leading-tight py-2 px-2 block w-full">
+                    LEG DAY
+                </span>
+                <span id="winner-sub" class="text-[#ccff00] text-sm uppercase tracking-widest font-bold">NO PAIN NO GAIN</span>
+            </div>
+
+            <!-- Attente -->
+            <div id="loader" class="flex flex-col items-center gap-2 opacity-20 animate-pulse mt-2">
+                <div class="h-10 w-32 bg-gray-700 rounded skew-x-[-10deg]"></div>
+                <div class="h-2 w-16 bg-[#ccff00]"></div>
+            </div>
+
+            <!-- Overlay Triche -->
+            <div id="rigging-overlay" class="hidden absolute inset-0 bg-[#ccff00] flex flex-col items-center justify-center z-20 border-4 border-black">
+                <div class="text-black font-black text-3xl italic uppercase transform -rotate-2 text-center leading-none">
+                    GUEULE DE BOIS ?
+                </div>
+                <div class="text-black font-bold text-sm tracking-widest uppercase mt-1">
+                    M'EN FOUS. BOUGE.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ZONE ROUE -->
+    <div class="flex-1 flex flex-col items-center justify-center w-full relative z-10 overflow-visible pb-8">
+        
+        <!-- FLÈCHE JAUNE (Picot) -->
+        <div class="relative z-20 mb-[-22px] filter drop-shadow-[0_5px_5px_rgba(0,0,0,1)]">
+            <div id="ticker" class="origin-top transition-transform duration-75">
+                <svg width="50" height="60" viewBox="0 0 50 60">
+                    <path d="M10 0 L40 0 L25 15 Z" fill="#222" stroke="#ccff00" stroke-width="2"/> 
+                    <path d="M25 10 L45 50 L25 60 L5 50 Z" fill="#ccff00" stroke="black" stroke-width="2" />
+                    <circle cx="25" cy="15" r="3" fill="black" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Disque de la Roue -->
+        <div id="wheel-container" class="relative w-[320px] h-[320px] rounded-full shadow-[0_0_60px_rgba(0,0,0,0.8)] border-[6px] border-[#222] cursor-grab active:cursor-grabbing bg-[#111] touch-none">
+            <svg id="wheel-svg" viewBox="0 0 100 100" class="w-full h-full transform -rotate-90 rounded-full">
+                <!-- Segments générés par JS -->
+            </svg>
+            
+            <!-- Centre "Haltère" -->
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="w-14 h-14 rounded-full bg-[#111] border-4 border-[#ccff00] flex items-center justify-center shadow-2xl z-30">
+                    <i data-lucide="dumbbell" class="text-[#ccff00] w-6 h-6"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="absolute bottom-6 opacity-40 text-[10px] tracking-[0.4em] font-bold text-center w-full pointer-events-none text-white uppercase z-20">
+        SWIPE DOWN TO START
+    </div>
+
+    <!-- BANDEAU DE DANGER BAS -->
+    <div class="absolute bottom-0 w-full h-4 opacity-30 z-10" style="background: repeating-linear-gradient(45deg, #ccff00, #ccff00 10px, #000 10px, #000 20px);"></div>
+
+    <!-- LOGIQUE JAVASCRIPT -->
+    <script>
+        // --- DONNÉES ---
+        // TEXTE BLANC (#ffffff) ou NOIR (#000000) pour CONTRASTE MAX
+        const segments = [
+            { label: 'PIZZA',   color: '#1a1a1a', text: '#ffffff', name: 'PIZZA', isTrap: true },
+            { label: 'TV',      color: '#2a2a2a', text: '#ffffff', name: 'NETFLIX', isTrap: true },
+            { label: 'LEG DAY', color: '#ccff00', text: '#000000', name: 'LEG DAY', isTrap: false, isSport: true }, // SPORT
+            { label: 'APÉRO',   color: '#1a1a1a', text: '#ffffff', name: 'APÉRO', isTrap: true },
+            { label: 'DODO',    color: '#2a2a2a', text: '#ffffff', name: 'SIESTE', isTrap: true },
+            { label: 'CARDIO',  color: '#ffffff', text: '#000000', name: 'CARDIO', isTrap: false, isSport: true }, // SPORT
+            { label: 'CANAPÉ',  color: '#1a1a1a', text: '#ffffff', name: 'CANAPÉ', isTrap: true },
+            { label: 'McDO',    color: '#2a2a2a', text: '#ffffff', name: 'McDO', isTrap: true },
+        ];
+
+        let currentRotation = 0;
+        let velocity = 0;
+        let isSpinning = false;
+        let isRigging = false;
+        let animationId = null;
+        let lastTickIndex = -1;
+        const SEGMENT_ANGLE = 360 / segments.length;
+        
+        let audioCtx = null;
+        let audioEnabled = false;
+
+        // Elements
+        const wheelContainer = document.getElementById('wheel-container');
+        const wheelSvg = document.getElementById('wheel-svg');
+        const ticker = document.getElementById('ticker');
+        const resultBox = document.getElementById('winner-display');
+        const resultName = document.getElementById('winner-name');
+        const resultSub = document.getElementById('winner-sub');
+        const loader = document.getElementById('loader');
+        const riggingOverlay = document.getElementById('rigging-overlay');
+        const audioBtn = document.getElementById('audio-btn');
+
+        // --- DESSIN ROUE (SVG) ---
+        function initWheel() {
+            let svgContent = '';
+            
+            segments.forEach((seg, i) => {
+                const start = i * SEGMENT_ANGLE;
+                const end = (i + 1) * SEGMENT_ANGLE;
+                const mid = start + SEGMENT_ANGLE / 2;
+                
+                // Calcul trigo pour les parts
+                const toRad = Math.PI / 180;
+                const x1 = 50 + 50 * Math.cos(start * toRad);
+                const y1 = 50 + 50 * Math.sin(start * toRad);
+                const x2 = 50 + 50 * Math.cos(end * toRad);
+                const y2 = 50 + 50 * Math.sin(end * toRad);
+
+                // Calcul position exacte du texte (Rayon 32 pour être au milieu)
+                // On utilise les coordonnées cartésiennes directes pour éviter les bugs de transform/rotate imbriqués
+                const textRadius = 32;
+                const textX = 50 + textRadius * Math.cos(mid * toRad);
+                const textY = 50 + textRadius * Math.sin(mid * toRad);
+                // Rotation du texte pour qu'il suive le rayon (Roberto style)
+                const textRot = mid; // Texte pointe vers l'extérieur
+
+                // Bordure
+                let stroke = "#111";
+                if(seg.isSport) stroke = "#fff"; 
+
+                // Police
+                let fontSize = "4"; 
+                if (seg.label.length > 5) fontSize = "3.5";
+                let fontWeight = "bold";
+
+                svgContent += `
+                    <g>
+                        <path d="M50,50 L${x1},${y1} A50,50 0 0,1 ${x2},${y2} Z" fill="${seg.color}" stroke="${stroke}" stroke-width="0.5" />
+                        
+                        <!-- Texte Radial Calculé "En Dur" -->
+                        <text x="${textX}" y="${textY}" 
+                              fill="${seg.text}" 
+                              font-size="${fontSize}" 
+                              font-weight="${fontWeight}" 
+                              text-anchor="middle" 
+                              dominant-baseline="middle" 
+                              transform="rotate(${textRot}, ${textX}, ${textY})"
+                              style="font-family: Arial, sans-serif; letter-spacing: 0.5px;"
+                        >${seg.label}</text>
+                    </g>
+                `;
+            });
+            
+            // Cercle central par dessus
+            svgContent += `<circle cx="50" cy="50" r="10" fill="#1e293b" stroke="#475569" stroke-width="2" />`;
+            svgContent += `<circle cx="50" cy="50" r="3" fill="#ef4444" />`;
+
+            wheelSvg.innerHTML = svgContent;
+        }
+
+        // --- AUDIO ---
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const b = audioCtx.createBuffer(1, 1, 22050);
+            const s = audioCtx.createBufferSource();
+            s.buffer = b; s.connect(audioCtx.destination); s.start(0);
+
+            audioEnabled = true;
+            updateAudioBtn();
+        }
+
+        function updateAudioBtn() {
+            if(audioEnabled) {
+                audioBtn.innerHTML = `<i data-lucide="volume-2" class="w-4 h-4"></i><span>SON ON</span>`;
+                audioBtn.classList.remove('btn-neon');
+                audioBtn.style.backgroundColor = '#ccff00';
+                audioBtn.style.color = 'black';
+            }
+            lucide.createIcons();
+        }
+
+        function playSound(type) {
+            if (!audioEnabled || !audioCtx) return;
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            if (type === 'click') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(100, t);
+                osc.frequency.exponentialRampToValueAtTime(40, t + 0.05);
+                gain.gain.setValueAtTime(0.2, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+                osc.start(t); osc.stop(t + 0.06);
+
+            } else if (type === 'buzzer') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(80, t);
+                osc.frequency.linearRampToValueAtTime(40, t + 0.6);
+                
+                const lfo = audioCtx.createOscillator();
+                lfo.frequency.value = 50; 
+                const lfoGain = audioCtx.createGain();
+                lfoGain.gain.value = 200;
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+                lfo.start(t); lfo.stop(t+0.6);
+
+                gain.gain.setValueAtTime(0.4, t);
+                gain.gain.linearRampToValueAtTime(0, t + 0.6);
+                osc.start(t); osc.stop(t + 0.6);
+
+            } else if (type === 'win') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, t);
+                osc.frequency.setValueAtTime(440, t + 0.1);
+                gain.gain.setValueAtTime(0.3, t);
+                gain.gain.linearRampToValueAtTime(0, t + 0.8);
+                osc.start(t); osc.stop(t + 0.8);
+            }
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+        }
+
+        // --- PHYSICS ---
+        function getIndexFromRotation(rot) {
+            const normalized = (rot % 360 + 360) % 360; 
+            let angle = (360 - normalized) % 360;
+            return Math.floor(angle / SEGMENT_ANGLE);
+        }
+
+        function triggerRigging(currentIdx) {
+            let targetIdx = -1;
+            for(let i = 1; i < segments.length; i++) {
+                let checkIdx = (currentIdx - i + segments.length) % segments.length;
+                if(segments[checkIdx].isSport) {
+                    targetIdx = checkIdx;
+                    break;
+                }
+            }
+
+            const targetAngle = (targetIdx * SEGMENT_ANGLE) + (SEGMENT_ANGLE / 2);
+            let targetRot = 360 - targetAngle;
+            while (targetRot > currentRotation) targetRot -= 360;
+            
+            const startRot = currentRotation;
+            const distance = targetRot - startRot;
+            const startTime = performance.now();
+            const duration = 1200; 
+
+            riggingOverlay.classList.remove('hidden');
+            riggingOverlay.classList.add('glitch');
+
+            function animateForce(time) {
+                const elapsed = time - startTime;
+                let p = Math.min(elapsed / duration, 1);
+                
+                const ease = p < .5 ? 4 * p * p * p : (p - 1) * (2 * p - 2) * (2 * p - 2) + 1;
+                
+                currentRotation = startRot + (distance * ease);
+                wheelContainer.style.transform = `rotate(${currentRotation}deg)`;
+
+                const idx = getIndexFromRotation(currentRotation);
+                if (idx !== lastTickIndex) {
+                    lastTickIndex = idx;
+                    playSound('click');
+                    ticker.style.transform = `rotate(25deg)`;
+                    setTimeout(() => ticker.style.transform = `rotate(0deg)`, 100);
+                }
+
+                if (p < 1) {
+                    requestAnimationFrame(animateForce);
+                } else {
+                    isRigging = false;
+                    riggingOverlay.classList.add('hidden');
+                    riggingOverlay.classList.remove('glitch');
+                    showWinner(segments[targetIdx]);
+                }
+            }
+            requestAnimationFrame(animateForce);
+        }
+
+        function animate() {
+            if (isRigging) return;
+
+            velocity *= 0.98;
+
+            if (Math.abs(velocity) < 0.05) {
+                const idx = getIndexFromRotation(currentRotation);
+                const segment = segments[idx];
+
+                if (segment.isTrap) {
+                    isRigging = true;
+                    playSound('buzzer');
+                    setTimeout(() => triggerRigging(idx), 400); 
+                    return;
+                }
+
+                velocity = 0;
+                isSpinning = false;
+                showWinner(segment);
+                return;
+            }
+
+            currentRotation += velocity;
+            wheelContainer.style.transform = `rotate(${currentRotation}deg)`;
+
+            const idx = getIndexFromRotation(currentRotation);
+            if (idx !== lastTickIndex) {
+                lastTickIndex = idx;
+                playSound('click');
+                ticker.style.transform = `rotate(-25deg)`;
+                setTimeout(() => ticker.style.transform = `rotate(0deg)`, 60);
+            }
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function showWinner(segment) {
+            loader.classList.add('hidden');
+            resultBox.classList.remove('hidden');
+            resultName.innerText = segment.name;
+            
+            if(segment.isSport) {
+                resultName.style.color = "#ccff00";
+                resultSub.innerText = "NO PAIN NO GAIN";
+                playSound('win');
+            } else {
+                resultName.style.color = "white";
+                resultSub.innerText = "DOMMAGE...";
+            }
+            
+            document.getElementById('winner-display').classList.remove('hidden');
+            document.getElementById('winner-display').classList.add('flex');
+        }
+
+        // --- TOUCH ---
+        let startY = 0; let startTime = 0;
+
+        function handleStart(y) {
+            if (isRigging) return;
+            document.getElementById('winner-display').classList.add('hidden');
+            document.getElementById('winner-display').classList.remove('flex');
+            loader.classList.remove('hidden');
+            riggingOverlay.classList.add('hidden');
+            
+            if (animationId) cancelAnimationFrame(animationId);
+            startY = y; startTime = Date.now();
+        }
+
+        function handleEnd(y) {
+            if (isRigging) return;
+            const dist = y - startY;
+            const time = Date.now() - startTime;
+            let newVel = (dist / time) * 15;
+            
+            if (Math.abs(dist) > 10 && Math.abs(newVel) < 5) newVel = Math.sign(dist) * 25;
+            if (newVel > 60) newVel = 60; if (newVel < -60) newVel = -60;
+
+            if (Math.abs(newVel) > 0.5) {
+                velocity = newVel;
+                isSpinning = true;
+                animate();
+            }
+        }
+
+        wheelContainer.addEventListener('mousedown', (e) => handleStart(e.clientY));
+        document.addEventListener('mouseup', (e) => { if (startY) handleEnd(e.clientY); startY = 0; });
+        wheelContainer.addEventListener('touchstart', (e) => handleStart(e.touches[0].clientY), {passive: false});
+        wheelContainer.addEventListener('touchend', (e) => handleEnd(e.changedTouches[0].clientY), {passive: false});
+        audioBtn.addEventListener('click', initAudio);
+
+        initWheel();
+        lucide.createIcons();
+
+    </script>
+</body>
+</html>
